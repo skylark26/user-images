@@ -35,3 +35,7 @@ Auth: Bearer Token in `Authorization` header
 | `POST` | `/api/images`         | Create image |
 | `GET` | `/api/images/{image}` | Get image |
 | `DELETE` | `/api/images/{image}` | Delete image |
+
+| Parameter               | Type |
+|:------------------------| :--- |
+| `image`                  | `File multipart/form-data` |
