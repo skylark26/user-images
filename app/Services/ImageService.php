@@ -4,9 +4,15 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Format;
+use Illuminate\Support\Str;
 
 class ImageService
 {
+    const IMAGE_WIDTH = 1024;
+
     public function upload($file)
     {
         if ($this->hasDuplicates($file)) {
@@ -19,13 +25,37 @@ class ImageService
         return $this->saveImage($image, $hash);
     }
 
-    protected function processImage($image)
+    protected function processImage($image): string
     {
         $userId = auth()->user()->id;
-        return $image->store("images/$userId", 'public');
+        $imageName = $image->store("images/$userId", 'public');
+
+        $manager = ImageManager::usingDriver(Driver::class);
+        $filePath = Storage::disk('public')->path($imageName);
+
+        $image = $manager->decodePath($filePath);
+
+        $mime = Storage::disk('public')->mimeType($imageName);
+        if ($mime == 'image/png') {
+            $image->encodeUsingFormat(Format::JPEG);
+
+            $directory = pathinfo($imageName, PATHINFO_DIRNAME);
+            $baseName  = pathinfo($imageName, PATHINFO_FILENAME);
+            $newName = $directory . '/' . $baseName . '.jpg';
+
+            Storage::disk('public')->delete($imageName);
+
+            $imageName = $newName;
+            $filePath = Storage::disk('public')->path($imageName);
+        }
+
+        $image = $image->scaleDown(width: self::IMAGE_WIDTH);
+        $image->save($filePath, quality: 85);
+
+        return $imageName;
     }
 
-    protected function saveImage($image, $hash)
+    protected function saveImage(string $image, string $hash)
     {
         return auth()->user()->images()->create(['filename' => $image, 'hash' => $hash]);
     }
