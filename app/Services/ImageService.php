@@ -63,8 +63,7 @@ class ImageService
     protected function hasDuplicates($file): bool
     {
         $sha1 = $this->getSha1Name($file);
-        $checkDuplicates = auth()->user()->images()->where('hash', $sha1)->count();
-        return $checkDuplicates > 0;
+        return auth()->user()->images()->where('hash', $sha1)->exists();
     }
 
     protected function getSha1Name($file): string
